@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trening</title>
+<meta name="description" content="Enkel treningsapp: to fullkroppsøkter og én cardioøkt i uka.">
+<meta name="theme-color" content="#f1f3f4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15181b" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-title" content="Trening">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon-192.png">
+<link rel="icon" href="ikon-192.png">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<main id="app"></main><div id="bot"></div><div id="toast" role="status"></div>
+<input type="file" id="fil" accept="application/json,.json" hidden>
+<input type="file" id="mfil" accept="image/*,video/*" hidden><input type="file" id="pfil" hidden>
+<script src="felles.js"></script>
+<script>
+'use strict';
+const app=$('#app'), bot=$('#bot');
+/* ---------- Logg ---------- */
+let logg=get('logg')||[], okt=get('okt'), forB=-1, side='hjem', nr=0, valgtOv=null;
+if(okt?.iv)okt=null; // økt fra eldre versjon
+const lagreOkt=()=>put('okt',okt);
+function sist(id){for(let i=logg.length-1;i>=0;i--)for(const e of logg[i].ovelser||[])if(e.id===id&&e.sett.some(s=>s.ok))return{t:logg[i].start,sett:e.sett.filter(s=>s.ok)}}
+const sistKort=(id)=>{const l=sist(id);if(!l)return'';const e=ov(id).enhet,m=Math.max(...l.sett.map(s=>e==='kg'?s.kg:s.reps));return vis(m)+(e==='kg'?' kg':e==='sek'?' sek':' reps')};
+const settTxt=(s,e)=>e==='kg'?`${vis(s.kg)} kg × ${s.reps}`:e==='sek'?`${s.reps} sek`:`${s.reps} reps`;
+function nyeSett(id,m){const l=sist(id);return Array.from({length:m.sett},(_,i)=>{const s=l&&(l.sett[i]||l.sett[l.sett.length-1]);return{kg:s?s.kg:0,reps:s?s.reps:m.min,ok:false}})}
+/* Starter med verdiene fra sist, så lenge opplegget i planen er det samme */
+function nyCardio(id,p){const prog=JSON.stringify(p?.[id]||ov(id).blokker);for(let i=logg.length-1;i>=0;i--){const l=logg[i];if(l.type==='cardio'&&l.ovelser[0]?.id===id&&l.prog===prog)return{blokker:structuredClone(l.blokker),prog}}return{blokker:JSON.parse(prog||'[]'),prog}}
+function start(d,pl){
+  okt={dag:d.id,pl,...(d.type==='cardio'?{prog:structuredClone(d.prog)}:{}),navn:d.navn,merke:d.merke,farge:d.farge,type:d.type,oppvarming:d.oppvarming,start:Date.now(),
+    ovelser:d.ovelser.filter(o=>plan.ovelser[o.id]).map(o=>{const m={sett:o.sett||1,min:o.min||1,maks:o.maks||1,pause:o.pause||0};return{id:o.id,valg:[o.id,...(o.alt||[]).filter(a=>plan.ovelser[a])],mal:m,sett:d.type==='styrke'?nyeSett(o.id,m):[],...(d.type==='cardio'?nyCardio(o.id,d.prog):{})}})};
+  if(d.type==='cardio'){okt.ovelser.length=Math.min(1,okt.ovelser.length);okt.gatt=0;okt.fra=null}
+  nr=0;lagreOkt();side='okt';vis_()}
+function lagreFerdig(){
+  const o={id:nyId(),dag:okt.dag,navn:okt.navn,farge:okt.farge,merke:okt.merke,type:okt.type,pl:okt.pl,foles:okt.foles,notat:okt.notat,start:okt.start,slutt:Date.now(),ovelser:okt.ovelser.map(e=>({id:e.id,navn:ov(e.id).navn,enhet:ov(e.id).enhet,sett:e.sett.filter(s=>s.ok)})).filter(e=>okt.type==='cardio'||e.sett.length)};
+  if(okt.type==='cardio'){const f=fase();o.sek=Math.round(f.brukt);o.blokker=okt.ovelser[0].blokker;o.prog=okt.ovelser[0].prog}
+  logg.push(o);put('logg',logg);okt=null;lagreOkt();pause=null;laas(false);side='hjem';ukeNaa=0;vis_();toast('Økta er lagret. Bra jobba!')}
+
+function ferdig(){
+  const harNoe=okt.type==='cardio'?okt.gatt>0||okt.fra:okt.ovelser.some(e=>e.sett.some(s=>s.ok));
+  if(!harNoe)return toast('Ingenting er krysset av ennå');
+  if(okt.type==='cardio'&&okt.fra){okt.gatt=fase().brukt;okt.fra=null;laas(false)}
+  pause=null;lagreOkt();side='slutt';vis_()}
+
+/* ---------- Lyd, vibrasjon, skjermlås ---------- */
+let ac,wl;function lyd(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function pip(f=880,l=.18){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+l);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+l)}catch(e){}try{navigator.vibrate?.(200)}catch(e){}}
+async function laas(paa){try{if(paa&&!wl)wl=await navigator.wakeLock.request('screen');else if(!paa&&wl){await wl.release();wl=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){wl=null;if(okt?.fra)laas(true)}});
+
+/* ---------- Skjermer ---------- */
+const ferdigI=(k,e)=>logg.some(l=>l.pl===k+'/'+e.id)||logg.some(l=>!l.pl&&l.dag===e.d.id&&+mandag(l.start)===+fraNok(k));
+let ukeNaa=0;
+function oktListe(d){return d.type==='styrke'?d.ovelser.filter(o=>plan.ovelser[o.id]).map(o=>`<li><span>${esc(ov(o.id).navn)}${sistKort(o.id)?`<br><span class="sm num sist">Sist: ${sistKort(o.id)}</span>`:''}</span><span class="mut num">${malTxt(o)}</span></li>`).join('')
+  :former(d).map(k=>`<li><span>${esc(ov(k).navn)}</span><span class="mut num">${vis(tall(totMin(d.prog?.[k]||[])))} min</span></li>`).join('')}
+function hjem(){
+  const k=nokkel(ukeNaa),naa=ukeNaa===0,idag=ukedag(),l=iUka(k).map(e=>({...e,ok:ferdigI(k,e)})),gjort=l.filter(e=>e.ok).length;
+  const n=naa?l.find(e=>!e.ok&&e.dag===idag)||l.find(e=>!e.ok):null,naar=e=>naa&&e.dag===idag?'I dag':DAGER[e.dag],pl=e=>esc(k+'/'+e.id);
+  const kort=e=>`<button class="day ${e.ok?'ferd':''}" data-c="${esc(e.d.farge)}" data-a="${naa?'start':'langt'}" data-v="${esc(e.d.id)}" data-pl="${pl(e)}">${plate(e.d)}<span class="g"><b>${esc(e.d.navn)}</b><br><span class="mut sm">${naar(e)}. ${esc(e.d.fokus)}</span></span>${e.ok?'<span class="merk">✓ Gjort</span>':''}</button>`;
+  const rest=l.filter(e=>e!==n),notat=ukeFor(k).notat;
+  return`<div class="row"><div class="g"><h1>${naa?(okt?'Du er midt i en økt':n?n.dag===idag?'Dagens økt':'Neste økt':l.length?'Uka er i boks!':'Fri denne uka'):'Uke '+ukenr(k)}</h1><p class="mut" style="margin-top:4px">${naa?`Uke ${ukenr(k)}: ${gjort} av ${l.length} økter gjort`:ukeTxt(k)}</p></div>
+  <a class="gir" href="admin.html" aria-label="Admin"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></a></div>
+  <div class="uke">${DAGER.map((d,i)=>{const p=l.filter(e=>e.dag===i);return`<div class="${naa&&i===idag?'idag':''}"><span aria-hidden="true">${d.slice(0,2)}</span>${p.map(e=>`<span class="plate ${e.ok?'ok':''}" data-c="${esc(e.d.farge)}" role="img" aria-label="${d}: ${esc(e.d.navn)}${e.ok?', gjort':''}">${e.ok?'✓':esc(e.d.merke)}</span>`).join('')}</div>`}).join('')}</div>
+  ${notat?`<p class="beskjed">${esc(notat)}</p>`:''}
+  ${okt?`<div class="card row" data-c="${esc(okt.farge)}"><b class="g">${esc(okt.navn)}</b><button class="btn p" data-a="fortsett">Fortsett</button></div>`:''}
+  ${n&&!okt?`<section class="next" data-c="${esc(n.d.farge)}"><div class="row" style="gap:16px">${plate(n.d)}<div><p class="sm" style="font-weight:700">${n.dag<idag?'Planlagt '+DAGER[n.dag].toLowerCase():naar(n)}</p><h3 style="font-size:22px">${esc(n.d.navn)}</h3><p class="mut">${esc(n.d.fokus)}</p></div></div><ol>${oktListe(n.d)}</ol>
+  <button class="btn p w" data-a="start" data-v="${esc(n.d.id)}" data-pl="${pl(n)}">Start ${esc(n.d.navn)}</button></section>`:''}
+  ${rest.length?`<h2>${naa?'Resten av uka':'Planen'}</h2>${rest.map(kort).join('')}`:!l.length?'<p class="mut" style="margin-top:20px">Ingen økter er planlagt.</p>':''}
+  <div class="row" style="margin-top:16px">${naa?'<button class="btn g" data-a="ukeb" data-d="1">Se neste uke</button>':'<button class="btn g" data-a="ukeb" data-d="-1">← Forrige</button><button class="btn g" data-a="ukeb" data-d="1">Neste →</button>'}</div>
+  ${naa&&!okt?`<details style="margin-top:16px"><summary>Ta en annen økt</summary><div>${plan.dager.map(x=>`<button class="day" style="padding:8px 0;margin:0" data-c="${esc(x.farge)}" data-a="start" data-v="${esc(x.id)}">${plate(x)}<span><b>${esc(x.navn)}</b><br><span class="mut sm">${esc(x.fokus)}</span></span></button>`).join('')}</div></details>`:''}`}
+
+const FOLES=['Lett','Passe','Tungt'];
+function slutt(){const s=okt.ovelser.flatMap(e=>e.sett),g=s.filter(x=>x.ok).length;
+  return`<div data-c="${esc(okt.farge)}"><h1>Hvordan gikk det?</h1><p class="mut" style="margin-top:4px">${okt.type==='styrke'?`${g} av ${s.length} sett krysset av`:`${mmss(okt.gatt)} min ${esc(ov(okt.ovelser[0].id).navn.toLowerCase())}`}</p>
+  <h2>Økta var</h2><div class="foles">${FOLES.map(f=>`<button class="btn" data-a="foles" data-v="${f}" aria-pressed="${okt.foles===f}">${f}</button>`).join('')}</div>
+  <label style="margin-top:24px">Notat (valgfritt)<textarea class="f" data-notat placeholder="Noe du vil huske til neste gang?">${esc(okt.notat||'')}</textarea></label></div>`}
+
+const velgKn=id=>`<button class="btn s" style="margin-top:10px;width:100%" data-a="velg" data-v="${esc(id)}">+ Legg til bilde eller video</button>`;
+const egenKn=id=>`<button class="btn s g" data-a="velg" data-v="${esc(id)}">Bytt bilde eller video</button><button class="btn s bad" data-a="slettbilde" data-v="${esc(id)}" data-sikker>Fjern</button>`;
+function bilder(){const l=Object.entries(plan.ovelser).sort((a,b)=>a[1].navn.localeCompare(b[1].navn,'nb'));
+  return`<button class="btn s" data-a="gaa" data-v="mer">← Tilbake</button><h1 style="margin-top:14px">Bilder og videoer</h1><p class="mut" style="margin-top:4px">Lagres bare på denne telefonen og lastes aldri opp. ${l.filter(([k])=>egne.has(k)).length} av ${l.length} øvelser har fått sitt.</p>
+  ${l.map(([k,o])=>`<div class="card"><div class="row"><b class="g">${esc(o.navn)}</b>${egne.has(k)?'<span class="merk">✓ Lagt inn</span>':`<button class="btn s" data-a="velg" data-v="${esc(k)}" aria-label="Legg til bilde eller video for ${esc(o.navn)}">+ Legg til</button>`}</div>${egne.has(k)?`<div class="row" style="margin-top:10px">${egenKn(k)}</div>`:''}</div>`).join('')}
+  <h2>Flytt eller ta vare på</h2><div class="card"><p class="mut sm" style="margin-bottom:12px">Bytter du telefon eller sletter appen, forsvinner bildene. En pakke tar vare på alle. Den er ikke låst, så send den bare direkte til noen du stoler på.</p><div class="row wrap"><button class="btn g" data-a="pakke">Lag pakke</button><button class="btn g" data-a="lespakke">Hent inn pakke</button></div></div>`}
+function valgKnapper(e){return e.valg.length<2?'':`<div class="seg" role="group" aria-label="Velg øvelse">${e.valg.map(v=>`<button data-a="bytt" data-v="${esc(v)}" aria-pressed="${v===e.id}">${esc(ov(v).navn)}</button>`).join('')}</div>`}
+const tipsHTML=o=>`<ul class="cues">${(o.tips||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
+function styrke(){
+  const e=okt.ovelser[nr];if(!e)return'<h1>Økta har ingen øvelser</h1><p class="mut">Legg til øvelser i admin.</p>';
+  const o=ov(e.id),l=sist(e.id),kg=o.enhet==='kg';
+  const opp=kg&&l&&l.sett.length>=e.mal.sett&&l.sett.every(s=>s.reps>=e.mal.maks&&s.kg===l.sett[0].kg)&&l.sett[0].kg>0?tall(l.sett[0].kg+(o.steg||1)):0;
+  const visOpp=opp&&e.sett.some(s=>!s.ok&&s.kg<opp);
+  const st=(s,i,k,lab)=>`<div class="stp"><button data-a="steg" data-i="${i}" data-k="${k}" data-d="-1" aria-label="Mindre ${lab}, sett ${i+1}">−</button><input inputmode="decimal" value="${vis(s[k])}" data-sett="${i}" data-k="${k}" aria-label="${lab}, sett ${i+1}"><button data-a="steg" data-i="${i}" data-k="${k}" data-d="1" aria-label="Mer ${lab}, sett ${i+1}">+</button></div>`;
+  const lab=o.enhet==='sek'?'Sekunder':'Reps';
+  return`${nr===0&&okt.oppvarming?`<details class="opv"><summary>Oppvarming først</summary><div class="sm">${esc(okt.oppvarming)}</div></details>`:''}
+  <h1>${esc(o.navn)}</h1><p class="mut" style="margin-top:4px">${esc(o.muskler)}. Mål: ${malTxt({...e.mal,id:e.id})}</p>
+  ${valgKnapper(e)}<div id="video">${videoHTML(o,e.id,velgKn(e.id))}</div>
+  <div class="card">${visOpp?`<div class="hint"><span>Du klarte toppen av målet sist. Prøv ${vis(opp)} kg?</span><button class="btn s" data-a="opp" data-v="${opp}">Bruk</button></div>`:''}
+  ${l?`<div class="forrige"><span class="mut sm">Sist, ${dato(l.t)}</span><b class="num">${sistKort(e.id)}</b><span class="mut sm num">${l.sett.map(s=>settTxt(s,o.enhet)).join(', ')}</span></div>`:`<p class="mut sm" style="margin-bottom:10px">${kg?'Første gang: velg en vekt der du kunne tatt 2–3 repetisjoner til.':'Første gang: stopp mens du fortsatt har god teknikk.'}</p>`}
+  <div class="set h ${kg?'':'one'}"><span></span>${kg?'<span>Kg</span>':''}<span>${lab}</span><span>Ferdig</span></div>
+  ${e.sett.map((s,i)=>`<div class="set ${kg?'':'one'} ${s.ok?'done':''}"><b class="num">${i+1}</b>${kg?st(s,i,'kg','Kg'):''}${st(s,i,'reps',lab)}<button class="chk" data-a="ok" data-i="${i}" aria-pressed="${s.ok}" aria-label="Sett ${i+1} ferdig">✓</button></div>`).join('')}
+  <button class="btn s" style="margin-top:10px" data-a="ekstra">+ Ekstra sett</button></div>
+  <h2>Slik gjør du det</h2>${tipsHTML(o)}${egne.has(e.id)?`<div class="row" style="margin-top:18px">${egenKn(e.id)}</div>`:''}`}
+
+function fase(){const bl=okt.ovelser[0]?.blokker||[],tot=totMin(bl)*60,b=Math.min(tot,okt.gatt+(okt.fra?(Date.now()-okt.fra)/1000:0));let s=0;
+  for(let i=0;i<bl.length;i++){const l=bl[i].min*60;if(b<s+l)return{i,navn:bl[i].navn,igjen:s+l-b,neste:bl[i+1],brukt:b,tot,slutt:s+l};s+=l}
+  return{i:bl.length,navn:'Ferdig!',igjen:0,brukt:tot,tot}}
+function cardio(){const e=okt.ovelser[0];if(!e)return'<h1>Ingen kondisjonsform er lagt til</h1><p class="mut">Legg til en i admin.</p>';const o=ov(e.id),f=fase();
+  return`${f.brukt?'':valgKnapper(e)}<h1 style="margin-top:14px">${esc(o.navn)}</h1><p class="mut">${vis(tall(totMin(e.blokker)))} min totalt</p>
+  <div id="tm"></div><div id="vd"></div><div class="row" style="margin-top:12px"><button class="btn p g" data-a="iv">${okt.fra?'Pause':f.brukt?'Fortsett':'Start klokka'}</button><button class="btn" data-a="hopp">Neste del</button></div>
+  <div id="pl"></div><div id="video">${videoHTML(o,e.id,velgKn(e.id))}</div>${okt.oppvarming?`<p class="card sm">${esc(okt.oppvarming)}</p>`:''}<h2>Slik gjør du det</h2>${tipsHTML(o)}${egne.has(e.id)?`<div class="row" style="margin-top:18px">${egenKn(e.id)}</div>`:''}`}
+/* Verdier og oversikt tegnes bare når delen skifter, så knappene ikke forsvinner under fingeren */
+function tegnDel(){const e=okt.ovelser[0],o=ov(e.id),i=fase().i,b=e.blokker[i];forB=i;
+  $('#vd').innerHTML=b?`<div class="verdi">${(o.felt||[]).map((f,k)=>`<div><span class="mut sm">${esc(f.navn)}</span><div class="row"><button class="btn" data-a="cv" data-k="${k}" data-d="-1" aria-label="Mindre ${esc(f.navn)}">−</button><span class="g"><b class="num">${vis(b.v?.[k]??0)}</b><span class="mut sm">${esc(f.enhet)}</span></span><button class="btn" data-a="cv" data-k="${k}" data-d="1" aria-label="Mer ${esc(f.navn)}">+</button></div></div>`).join('')}</div>`:'';
+  $('#pl').innerHTML=`<div class="card">${profil(e.blokker,i)}<ol class="blk" style="margin-top:8px">${e.blokker.map((x,j)=>`<li class="${j===i?'na':j<i?'mut':''}"><span>${esc(x.navn)}<br><span class="mut sm num">${esc(verdiTxt(x,o))}</span></span><span class="num">${mmss(x.min*60)}</span></li>`).join('')}</ol></div>`}
+let sisteF=-1,sisteS=-1;
+function tegnTimer(){const el=$('#tm');if(!el||!okt)return;const f=fase(),s=Math.ceil(f.igjen);
+  if(okt.fra){if(sisteF>=0&&f.i!==sisteF)pip(1100,.5);else if(s!==sisteS&&s<=3&&s>0)pip(880,.12);if(f.brukt>=f.tot){okt.gatt=f.tot;okt.fra=null;lagreOkt();laas(false);sisteF=-1;return vis_()}}
+  sisteF=f.i;sisteS=s;if(forB!==f.i||!$('#pl').firstChild)tegnDel();
+  const o=ov(okt.ovelser[0].id);
+  el.innerHTML=`<div class="timer ${okt.fra?'hard':''}"><b>${esc(f.navn)}</b><div class="t num">${mmss(f.igjen)}</div><p class="mut sm">${f.neste?`Neste: ${esc(f.neste.navn)} (${esc(verdiTxt(f.neste,o))})`:f.igjen?'Siste del':'Trykk Fullfør økta'}</p></div><div class="bar"><i style="width:${f.tot?f.brukt/f.tot*100:0}%"></i></div>`}
+
+function historikk(){
+  const ids=[...new Set(logg.flatMap(l=>l.type==='styrke'?l.ovelser.map(e=>e.id):[]))];
+  if(!logg.length)return'<h1>Historikk</h1><p class="mut" style="margin-top:8px">Her ser du vektene og framgangen din når den første økta er fullført.</p>';
+  if(!ids.includes(valgtOv))valgtOv=ids[0];
+  const navn=id=>plan.ovelser[id]?.navn||logg.flatMap(l=>l.ovelser).find(e=>e.id===id)?.navn||id;
+  let g='';if(valgtOv){
+    const p=logg.flatMap(l=>l.ovelser.filter(e=>e.id===valgtOv&&e.sett.length).map(e=>({t:l.start,e:e.enhet,v:Math.max(...e.sett.map(s=>e.enhet==='kg'?s.kg:s.reps))}))).slice(-20);
+    const u=p.at(-1).e==='kg'?'kg':p.at(-1).e==='sek'?'sek':'reps',mx=Math.max(...p.map(x=>x.v)),mn=Math.min(...p.map(x=>x.v)),r=mx-mn||1;
+    const X=i=>p.length<2?160:24+i*272/(p.length-1),Y=v=>mx===mn?70:104-(v-mn)/r*70;
+    g=`<div class="card"><label style="margin:0">Øvelse<select class="f" data-hist>${ids.map(i=>`<option value="${esc(i)}" ${i===valgtOv?'selected':''}>${esc(navn(i))}</option>`).join('')}</select></label>
+    <p style="margin-top:14px"><b class="num" style="font-size:28px">${vis(p.at(-1).v)} ${u}</b> <span class="mut sm">beste sett sist${p.length>1?`, første gang ${vis(p[0].v)} ${u}`:''}</span></p>
+    <svg class="chart" viewBox="0 0 320 140" role="img" aria-label="Utvikling fra ${vis(p[0].v)} til ${vis(p.at(-1).v)} ${u}"><path d="${p.map((x,i)=>(i?'L':'M')+X(i)+' '+Y(x.v)).join('')}" fill="none" stroke="var(--txt)" stroke-width="2.5" stroke-linejoin="round"/>${p.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.v)}" r="4.5" fill="var(--txt)"><title>${dato(x.t)}: ${vis(x.v)} ${u}</title></circle>`).join('')}<text x="8" y="134">${dato(p[0].t)}</text>${p.length>1?`<text x="312" y="134" text-anchor="end">${dato(p.at(-1).t)}</text>`:''}</svg></div>`}
+  return`<h1>Historikk</h1>${g}<h2>Økter</h2>${[...logg].reverse().map(l=>`<details><summary>${esc(l.navn)} <span class="mut" style="font-weight:400">${dato(l.start)}</span></summary><div class="sm">${l.type!=='styrke'?`<p><b>${esc(l.ovelser[0]?.navn||'Cardio')}</b>, ${mmss(l.sek)} min</p>${l.blokker?`<ol class="blk">${l.blokker.map(b=>`<li><span>${esc(b.navn)}</span><span class="mut num">${esc(verdiTxt(b,ov(l.ovelser[0].id)))}</span></li>`).join('')}</ol>`:''}`:l.ovelser.map(e=>`<p style="margin-bottom:6px"><b>${esc(e.navn)}</b><br><span class="num">${e.sett.map(s=>settTxt(s,e.enhet)).join(', ')}</span></p>`).join('')}${l.foles?`<p class="mut">Følte seg: ${esc(l.foles.toLowerCase())}</p>`:''}${l.notat?`<p class="mut" style="margin-bottom:8px">Notat: ${esc(l.notat)}</p>`:''}<button class="btn s bad" data-a="slettokt" data-v="${esc(l.id)}" data-sikker>Slett økta</button></div></details>`).join('')}`}
+
+function mer(){return`<h1>Mer</h1>
+  <div class="card"><h3>Legg appen på hjemskjermen</h3><p class="mut sm" style="margin-top:4px">iPhone: åpne i Safari, trykk Del og «Legg til på Hjem-skjerm». Android: åpne menyen i Chrome og velg «Legg til på startskjermen». Gjør dette før du begynner å logge.</p></div>
+  <div class="card"><h3>Bilder og videoer</h3><p class="mut sm" style="margin:4px 0 12px">Legg inn egne bilder eller korte videoer. De blir bare på denne telefonen.</p><button class="btn w" data-a="gaa" data-v="bilder">Legg inn bilder</button></div>
+  <div class="card"><h3>Sikkerhetskopi av vektene</h3><p class="mut sm" style="margin:4px 0 12px">Vektene lagres bare på denne telefonen. Ta en kopi av og til.</p><div class="row wrap"><button class="btn g" data-a="kopi">Last ned kopi</button><button class="btn g" data-a="les" data-v="logg">Hent inn kopi</button></div></div>
+  <div class="card"><h3>Admin</h3><p class="mut sm" style="margin:4px 0 12px">For deg som lager planen: ukeplan, økter og øvelser.</p><a class="btn w" style="text-decoration:none;color:inherit" href="admin.html">Åpne admin</a></div>`}
+
+/* ---------- Tegning ---------- */
+let pause=null;
+function bunn(){
+  if(side==='okt'&&okt){const siste=okt.type==='cardio'||nr>=okt.ovelser.length-1;
+    bot.innerHTML=`<div class="foot" data-c="${esc(okt.farge)}"><div><div id="rest"></div><div class="row">${okt.type==='styrke'&&nr?'<button class="btn" data-a="forrige">Forrige</button>':''}${siste?'<button class="btn p" data-a="ferdig">Fullfør økta</button>':`<button class="btn p ${okt.ovelser[nr].sett.every(s=>s.ok)?'klar':''}" data-a="neste">Neste: ${esc(ov(okt.ovelser[nr+1].id).navn)}</button>`}</div></div></div>`;tegnPause()}
+  else if(side==='slutt')bot.innerHTML=`<div class="foot" data-c="${esc(okt.farge)}"><div><div class="row"><button class="btn" data-a="fortsett">Tilbake</button><button class="btn p" data-a="lagre">Lagre økta</button></div></div></div>`;
+  else bot.innerHTML=`<nav>${[['hjem','Trening'],['historikk','Historikk'],['mer','Mer']].map(([k,l])=>`<button data-a="gaa" data-v="${k}" ${side===k||side==='bilder'&&k==='mer'?'aria-current="page"':''}>${l}</button>`).join('')}</nav>`}
+function tegnPause(){const el=$('#rest');if(!el)return;if(!pause){if(el.innerHTML)el.innerHTML='';return}const s=(pause-Date.now())/1000;if(s<=0){pause=null;pip(990,.5);el.innerHTML='';toast('Pausen er over');return}
+  if(!el.firstChild)el.innerHTML='<div class="rest"><span class="mut">Pause</span><b class="num"></b><button class="btn s" data-a="ppluss">+30 sek</button><button class="btn s" data-a="pstopp">Hopp over</button></div>';el.querySelector('b').textContent=mmss(s)}
+function vis_(topp=true){forB=-1;
+  if((side==='okt'||side==='slutt')&&!okt)side='hjem';
+  if(side==='okt'){nr=Math.min(nr,Math.max(0,okt.ovelser.length-1));
+    app.innerHTML=`<div data-c="${esc(okt.farge)}"><div class="row topp"><button class="btn s" data-a="gaa" data-v="hjem">← Hjem</button><b class="g" style="text-align:center">${esc(okt.navn)}</b><button class="btn s bad" data-a="avbryt" data-sikker>Avbryt</button></div>
+    ${okt.type==='styrke'?`<div class="steps">${okt.ovelser.map((e,i)=>`<button data-a="til" data-i="${i}" class="${e.sett.every(s=>s.ok)?'d':''}" ${i===nr?'aria-current="step"':''} aria-label="Øvelse ${i+1}: ${esc(ov(e.id).navn)}"><i></i></button>`).join('')}</div>${styrke()}`:''+cardio()}</div>`;tegnTimer()}
+  else app.innerHTML={hjem,historikk,mer,slutt,bilder}[side]();
+  bunn();if(topp)scrollTo(0,0)}
+/* Oppdater bare settene, slik at videoen ikke starter på nytt */
+function visSett(){const v=$('#video'),y=scrollY;vis_(false);const ny=$('#video');if(v&&ny)ny.replaceWith(v);v?.querySelector('video')?.play?.()?.catch?.(()=>{});scrollTo(0,y)}
+setInterval(()=>{if(side==='okt'&&okt?.fra)tegnTimer();if(pause)tegnPause()},200);
+
+function lastNed(navn,obj){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,1)],{type:'application/json'}));a.download=navn;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+let velgId='';
+const A={
+  gaa:b=>{side=b.v;ukeNaa=0;vis_()},ukeb:b=>{ukeNaa=Math.max(0,ukeNaa+ +b.d);vis_()},langt:()=>toast('Denne økta er planlagt til en senere uke'),lagre:lagreFerdig,foles:b=>{okt.foles=b.v;lagreOkt();vis_(false)},fortsett:()=>{side='okt';vis_()},
+  start:b=>{if(okt)return toast('Fullfør eller avbryt økta du er i først');lyd();const k=nokkel(),l=iUka(k),e=b.pl?l.find(e=>k+'/'+e.id===b.pl):l.find(e=>e.d.id===b.v&&!e.egen&&!ferdigI(k,e)),d=e?.d||plan.dager.find(d=>d.id===b.v);if(d)start(d,e?k+'/'+e.id:undefined)},
+  avbryt:()=>{okt=null;pause=null;laas(false);lagreOkt();side='hjem';vis_()},
+  til:b=>{nr=+b.i;vis_()},neste:()=>{nr++;vis_()},forrige:()=>{nr--;vis_()},ferdig,
+  bytt:b=>{const e=okt.ovelser[nr];if(e.id===b.v)return;if(e.sett.some(s=>s.ok))return toast('Fjern avkryssingene før du bytter øvelse');e.id=b.v;if(okt.type==='styrke')e.sett=nyeSett(b.v,e.mal);else{Object.assign(e,nyCardio(b.v,okt.prog));forB=-1}lagreOkt();vis_()},
+  steg:b=>{const e=okt.ovelser[nr],o=ov(e.id),k=b.k,s=e.sett[b.i];settVerdi(e,+b.i,k,tall(Math.max(0,s[k]+b.d*(k==='kg'||o.enhet==='sek'?o.steg||1:1))));visSett()},
+  opp:b=>{okt.ovelser[nr].sett.forEach(s=>{if(!s.ok){s.kg=+b.v;s.reps=okt.ovelser[nr].mal.min}});lagreOkt();visSett()},
+  ok:b=>{lyd();const e=okt.ovelser[nr],s=e.sett[b.i];s.ok=!s.ok;if(s.ok&&!s.kg&&ov(e.id).enhet==='kg')toast('Husk å skrive inn vekten');pause=s.ok&&e.mal.pause&&!(nr===okt.ovelser.length-1&&e.sett.every(x=>x.ok))?Date.now()+e.mal.pause*1000:null;lagreOkt();visSett()},
+  ekstra:()=>{const e=okt.ovelser[nr],l=e.sett.at(-1)||{kg:0,reps:e.mal.min};e.sett.push({kg:l.kg,reps:l.reps,ok:false});lagreOkt();visSett()},
+  ppluss:()=>{pause+=30000;tegnPause()},pstopp:()=>{pause=null;tegnPause()},
+  iv:()=>{lyd();const f=fase();if(okt.fra){okt.gatt=f.brukt;okt.fra=null;laas(false)}else{if(f.brukt>=f.tot)return toast('Intervallene er ferdige');okt.fra=Date.now();laas(true)}lagreOkt();visSett()},
+  cv:b=>{const e=okt.ovelser[0],i=fase().i,k=+b.k,g=e.blokker[i].v[k]||0,ny=tall(Math.max(0,g+b.d*(ov(e.id).felt[k].steg||1)));e.blokker.forEach((x,j)=>{if(j>=i&&x.navn===e.blokker[i].navn&&(x.v[k]||0)===g)x.v[k]=ny});lagreOkt();tegnDel()},
+  hopp:()=>{const f=fase();if(f.slutt==null)return;okt.gatt=f.slutt;if(okt.fra)okt.fra=Date.now();lagreOkt();visSett()},
+  velg:b=>{velgId=b.v;$('#mfil').value='';$('#mfil').click()},slettbilde:async b=>{try{await slettEgen(b.v)}catch(e){}vis_(false)},pakke:lagPakke,lespakke:()=>{$('#pfil').value='';$('#pfil').click()},
+  spill:(b,el)=>{el.parentNode.innerHTML=`<iframe src="${esc(b.u)}" allow="autoplay;fullscreen" allowfullscreen title="Video"></iframe>`},
+  slettokt:b=>{logg=logg.filter(l=>l.id!==b.v);put('logg',logg);vis_(false)},
+  kopi:()=>lastNed('trening-kopi.json',{type:'treningslogg',logg}),
+  les:()=>{$('#fil').value='';$('#fil').click()}
+};
+function settVerdi(e,i,k,v){const g=e.sett[i][k];e.sett[i][k]=v;if(k==='kg')for(let j=i+1;j<e.sett.length;j++)if(!e.sett[j].ok&&e.sett[j].kg===g)e.sett[j].kg=v;lagreOkt()}
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
+  if('sikker'in b.dataset&&!b.dataset.klar){const t=b.textContent;b.dataset.klar=1;b.textContent='Sikker?';setTimeout(()=>{delete b.dataset.klar;b.textContent=t},3000);return}
+  A[b.dataset.a](b.dataset,b)});
+document.addEventListener('focusin',e=>{if(e.target.dataset.sett!=null)e.target.select()});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.hist!=null){valgtOv=t.value;return vis_(false)}
+  if(d.sett!=null){let v=tall(t.value);if(d.k==='reps')v=Math.round(v);settVerdi(okt.ovelser[nr],+d.sett,d.k,v);
+    document.querySelectorAll('[data-sett]').forEach(x=>x.value=vis(okt.ovelser[nr].sett[x.dataset.sett][x.dataset.k]))}});
+document.addEventListener('input',e=>{if(e.target.dataset.notat!=null){okt.notat=e.target.value;lagreOkt()}});
+$('#mfil').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&await tattImot(velgId,f)){const y=scrollY;vis_(false);scrollTo(0,y)}});
+$('#pfil').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&await lesPakke(f))vis_(false)});
+$('#fil').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());
+  if(!Array.isArray(j.logg)||!j.logg.every(l=>l.id&&Array.isArray(l.ovelser)))throw 0;const m=new Map([...logg,...j.logg].map(l=>[l.id,l]));logg=[...m.values()].sort((a,b)=>a.start-b.start);put('logg',logg);toast('Loggen er hentet inn');vis_()}catch(x){toast('Fila kunne ikke leses')}});
+if(location.hash==='#admin')location.replace('admin.html');
+vis_();
+function hentPlan(){if(!location.protocol.startsWith('http'))return;fetch('plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{
+  if(!gyldig(p))return;const for_=plan.oppdatert||0;put('publisert',p);
+  if((p.oppdatert||0)>for_){velgPlan();if(side==='hjem')vis_(false)}}).catch(()=>{})}
+hentPlan();document.addEventListener('visibilitychange',()=>{if(!document.hidden){hentPlan();if(side==='hjem')vis_(false)}});
+oppdaterSelv(()=>!okt&&side==='hjem');
+try{navigator.storage?.persist?.()}catch(e){}
+</script>
+</body>
+</html>

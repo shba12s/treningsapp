@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin – Trening</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f1f3f4" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#15181b" media="(prefers-color-scheme:dark)">
+<link rel="icon" href="ikon-192.png">
+<link rel="stylesheet" href="stil.css">
+<style>
+main{max-width:1160px;padding-bottom:60px}
+:root{--c:#1b1f23;--on:#fff}@media(prefers-color-scheme:dark){:root{--c:#eef1f3;--on:#15181b}}
+.topp2{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.topp2>div{max-width:1160px;margin:auto;padding:10px 16px}
+.faner{display:flex;gap:4px;overflow-x:auto;padding-top:0!important}.faner button{min-height:44px;padding:8px 14px;border-radius:10px;font-weight:650;color:var(--mut);white-space:nowrap}
+.faner [aria-current]{background:var(--ink);color:var(--bg)}
+.lenke{color:var(--txt);font-weight:650;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.dagr{display:grid;gap:10px;margin-top:16px}
+.dk{background:var(--card);border-radius:14px;padding:12px;min-width:0}.dk.idag{box-shadow:inset 0 0 0 2px var(--ink)}.dk h3{display:flex;justify-content:space-between;gap:6px}
+.ent{border-top:4px solid var(--c);background:var(--bg);border-radius:4px 4px 10px 10px;padding:10px;margin-top:10px}
+.ent .btn{padding:6px 10px;background:var(--soft)}
+.dk select.f{margin-top:10px}.merkelapp{display:inline-block;font-size:13px;font-weight:650;border-radius:8px;padding:3px 8px;background:var(--soft);margin-top:4px}
+@media(min-width:1000px){.dagr{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.dk{padding:10px;min-height:260px}.dk .f{font-size:14px;padding:8px 4px}}
+@media(max-width:999px){.dk.tom{display:grid;grid-template-columns:1fr 1.3fr;align-items:center;gap:12px;padding:8px 12px}.dk.tom select.f{margin:0}}
+.liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:10px;margin-top:14px}
+.liste .day{margin:0}.liste .day .g{min-width:0}
+.ovr{display:grid;gap:0 10px;grid-template-columns:repeat(4,1fr);align-items:end}.ovr>.br{grid-column:1/-1}.ovr>.hv{grid-column:span 2}.ovr label{min-width:0}
+@media(min-width:860px){.ovr{grid-template-columns:2.2fr repeat(4,.7fr) 1.6fr 1.6fr}.ovr>.br,.ovr>.hv{grid-column:auto}}
+.to{display:grid;gap:12px}@media(min-width:860px){.to{grid-template-columns:1fr 1fr;align-items:start}}
+.smal{max-width:640px}.varsel{border-left:4px solid #f2bd1d;padding:10px 14px;background:var(--card);border-radius:4px 14px 14px 4px;margin-top:14px;font-size:14px}
+.bk{display:flex;align-items:center;gap:8px}.mini{width:44px;height:44px;border-radius:10px;overflow:hidden;background:#0c0e10;flex:none}.mini>*{width:100%;height:100%;object-fit:cover;display:block}
+.ovk{margin:0;display:flex;align-items:center;gap:10px;padding:8px 12px}.ovk>button{flex:1;min-width:0;text-align:left;padding:6px 0}.ovk .bk .btn{padding:6px 10px}
+ol.steg li{margin:8px 0}a{color:var(--txt)}
+#toast{z-index:20}
+</style>
+</head>
+<body>
+<header class="topp2"><div class="row"><a class="lenke" href="index.html">← Til appen</a><span class="g"></span><span id="status" class="mut sm" role="status"></span><button class="btn p s" data-a="publiser" id="pub">Publiser</button></div><div class="faner" id="faner"></div></header>
+<main id="app"></main><div id="toast" role="alert"></div>
+<input type="file" id="fil" accept="application/json,.json" hidden>
+<input type="file" id="mfil" accept="image/*,video/*,.heic,.heif" hidden>
+<script src="felles.js"></script>
+<script>
+'use strict';
+const app=$('#app');
+let fane='uke', uke=nokkel(), redOkt=null, redOv=null, sok='', opptatt=false;
+const at=s=>s.split('.').reduce((a,k)=>a?.[k],plan);
+const endret=()=>(plan.oppdatert||0)>(get('pubTid')||STD.oppdatert);
+function lagre(){plan.oppdatert=Date.now();put('utkast',plan);status()}
+function status(){$('#status').textContent=opptatt?'Publiserer …':endret()?'Ikke publisert ennå':'Alt er publisert';$('#pub').disabled=opptatt}
+
+/* ---------- Byggeklosser ---------- */
+const inp=(lab,p,v,t='',k='')=>`<label class="${k}">${lab}<input class="f" ${t} value="${esc(v)}" data-p="${esc(p)}"></label>`;
+const N='type="number" inputmode="decimal" min="0" step="any" data-n';
+const valg=(l,v)=>l.map(([a,b])=>`<option value="${esc(a)}" ${a===v?'selected':''}>${esc(b)}</option>`).join('');
+const sel=(lab,p,v,l,k='')=>`<label class="${k}">${lab}<select class="f" data-p="${esc(p)}">${valg(l,v)}</select></label>`;
+const ovValg=(cardio,tom)=>[...(tom?[['','Ingen']]:[]),...Object.entries(plan.ovelser).filter(([,o])=>(o.enhet==='cardio')===cardio).map(([k,o])=>[k,o.navn]).sort((a,b)=>a[1].localeCompare(b[1],'nb'))];
+const kn=(txt,a,d={},k='s',x='')=>`<button class="btn ${k}" data-a="${a}" ${Object.entries(d).map(([a,b])=>`data-${a}="${esc(b)}"`).join(' ')} ${x}>${txt}</button>`;
+const pil=(a,p,i,l)=>kn('↑',a,{p,i,d:-1},'s',`aria-label="Flytt opp" ${i?'':'disabled'}`)+kn('↓',a,{p,i,d:1},'s',`aria-label="Flytt ned" ${i<l-1?'':'disabled'}`);
+
+const bildeKn=k=>`<div class="bk">${egne.has(k)?`<span class="mini" data-mini="${esc(k)}"></span>`:''}${kn(egne.has(k)?'Bytt bilde':'+ Bilde eller video','velg',{v:k})}</div>`;
+function fyllMini(){document.querySelectorAll('[data-mini]').forEach(async x=>{const id=x.dataset.mini;try{if(!egenUrl[id]){const b=await hentEgen(id);if(!b)return;egenUrl[id]??={url:URL.createObjectURL(b),video:b.type.startsWith('video/')}}const e=egenUrl[id];x.innerHTML=e.video?`<video src="${e.url}" muted playsinline preload="metadata"></video>`:`<img src="${e.url}" alt="">`}catch(e){}})}
+
+/* ---------- Ukeplan ---------- */
+function egenUke(k=uke){return plan.uker[k]??={okter:structuredClone(plan.standarduke),notat:''}}
+function ukeside(){
+  const std=uke==='std',u=std?{okter:plan.standarduke}:ukeFor(uke),egen=!std&&plan.uker[uke],naa=uke===nokkel();
+  return`<div class="row wrap">${std?`<h1 class="g">Standarduke</h1>${kn('Ferdig','ukenaa',{},'s')}`:`${kn('←','ukeb',{d:-1},'s','aria-label="Forrige uke"')}<div class="g" style="min-width:170px"><h1>Uke ${ukenr(uke)}</h1><p class="mut sm">${ukeTxt(uke)}${naa?', denne uka':''}</p></div>${kn('→','ukeb',{d:1},'s','aria-label="Neste uke"')}${naa?'':kn('Denne uka','ukenaa')}`}</div>
+  <p class="mut" style="margin-top:8px">${std?'Alle uker du ikke har endret selv, følger denne.':egen?'<b>Egen plan.</b> Endringer her gjelder bare denne uka.':'Følger standarduka. Endrer du noe her, gjelder det bare denne uka.'}</p>
+  <div class="dagr">${DAGER.map((d,i)=>{const l=u.okter.map((e,j)=>({e,j,d:oktFor(e)})).filter(x=>x.e.dag===i&&x.d);const dt=std?null:fraNok(uke);dt?.setDate(dt.getDate()+i);
+    return`<section class="dk ${l.length?'':'tom'} ${naa&&i===ukedag()?'idag':''}"><h3><span>${d}</span><span class="mut num" style="font-weight:400">${dt?dt.getDate()+'.':''}</span></h3>${l.map(({e,j,d})=>`<div class="ent" data-c="${esc(d.farge)}"><b>${esc(d.navn)}</b>${e.egen?'<br><span class="merkelapp">Tilpasset denne uka</span>':''}
+      <div class="row wrap" style="gap:6px;margin-top:8px">${kn('Rediger','redent',{i:j})}${kn('Fjern','fjernent',{i:j},'s bad')}</div><label class="sm">Flytt til<select class="f" data-flytt="${j}">${valg(DAGER.map((x,n)=>[String(n),x]),String(i))}</select></label></div>`).join('')}
+    <select class="f" data-legg="${i}" aria-label="Legg til økt på ${d.toLowerCase()}"><option value="">+ Legg til økt</option>${valg(plan.dager.map(x=>[x.id,x.navn]))}</select></section>`}).join('')}</div>
+  ${std?'':`<div class="to" style="margin-top:16px"><div class="card" style="margin:0"><label style="margin:0">Beskjed til den som trener denne uka<textarea class="f" data-notat placeholder="For eksempel: Ta det rolig på langkjøringen">${esc(u.notat||'')}</textarea></label><p class="mut sm" style="margin-top:6px">Planen og beskjeden ligger åpent på nett. Ikke skriv noe privat her.</p></div>
+  <div class="card" style="margin:0"><h3>Hele uka</h3><div class="row wrap" style="margin-top:10px">${kn('Kopier til neste uke','kopuke',{},'s',endretUke(nokkel(1,uke))?'data-sikker':'')}${egen?kn('Bruk som standarduke','bruksom',{},'s','data-sikker')+kn('Tilbake til standard','nulluke',{},'s bad','data-sikker'):''}${kn('Rediger standarduka','std')}</div></div></div>`}`}
+const endretUke=k=>!!plan.uker[k];
+const okterRef=()=>uke==='std'?plan.standarduke:egenUke().okter;
+
+/* ---------- Økter ---------- */
+function okterside(){
+  if(redOkt&&at(redOkt))return oktHTML(redOkt);
+  return`<h1>Økter</h1><p class="mut" style="margin-top:4px">Endringer her gjelder alle uker, unntatt økter du har tilpasset for én uke.</p>
+  <div class="liste">${plan.dager.map((d,i)=>`<button class="day" data-c="${esc(d.farge)}" data-a="aapne" data-p="dager.${i}">${plate(d)}<span class="g"><b>${esc(d.navn)}</b><br><span class="mut sm">${esc(d.fokus||(d.type==='cardio'?'Cardio':d.ovelser.length+' øvelser'))}</span></span></button>`).join('')}</div>
+  <div class="row wrap" style="margin-top:14px">${kn('+ Ny styrkeøkt','nyokt',{v:'styrke'},'')}${kn('+ Ny cardioøkt','nyokt',{v:'cardio'},'')}</div>`}
+function oktHTML(p){const d=at(p),egen=p.startsWith('uker.'),i=+p.split('.')[1];
+  return`<div class="row wrap">${kn('← '+(egen?'Ukeplan':'Alle økter'),'lukk')}<span class="g"></span>${egen?kn('Forkast tilpasningen','uegen',{p},'s bad','data-sikker'):kn('Kopier','kopokt',{i})+kn('Slett','slettokt',{i},'s bad','data-sikker')}</div>
+  <h1 style="margin-top:12px">${esc(d.navn)}</h1><p class="mut">${egen?`Gjelder bare uke ${ukenr(p.split('.')[1])}.`:'Gjelder alle uker.'}</p>
+  <div class="card"><div class="to" style="gap:0 14px"><div>${inp('Navn',p+'.navn',d.navn)}${inp('Kort beskrivelse',p+'.fokus',d.fokus)}<div class="g3">${inp('Merke (1–2 tegn)',p+'.merke',d.merke,'maxlength="2"')}${sel('Farge',p+'.farge',d.farge,[['bla','Blå'],['gul','Gul'],['rod','Rød'],['gronn','Grønn']])}</div></div>
+  <label>${d.type==='cardio'?'Beskjed om økta':'Oppvarming'}<textarea class="f" style="min-height:150px" data-p="${p}.oppvarming">${esc(d.oppvarming)}</textarea></label></div></div>
+  ${d.type==='cardio'?cardioHTML(d,p):`<h2>Øvelser</h2>${d.ovelser.map((o,j)=>{const q=`${p}.ovelser.${j}`,s=ov(o.id).enhet==='sek'?' sek':' reps';return`<div class="card"><div class="ovr">${sel('Øvelse',q+'.id',o.id,ovValg(false),'br')}${inp('Sett',q+'.sett',o.sett,N)}${inp('Fra'+s,q+'.min',o.min,N)}${inp('Til'+s,q+'.maks',o.maks,N)}${inp('Pause sek',q+'.pause',o.pause,N)}${sel('Alternativ 1',q+'.alt.0',o.alt?.[0]||'',ovValg(false,1),'hv')}${sel('Alternativ 2',q+'.alt.1',o.alt?.[1]||'',ovValg(false,1),'hv')}</div>
+    <div class="row wrap" style="margin-top:12px;gap:6px">${bildeKn(o.id)}${pil('flytt',p+'.ovelser',j,d.ovelser.length)}${kn('Navn og tips','tilov',{v:o.id})}<span class="g"></span>${kn('Fjern','fjern',{p:p+'.ovelser',i:j},'s bad','data-sikker')}</div></div>`}).join('')}
+  <div class="row wrap" style="margin-top:12px">${kn('+ Legg til øvelse','leggov',{p},'p')}</div>`}`}
+function cardioHTML(d,p){sikreProg(d);const l=former(d),rest=ovValg(true).filter(([k])=>!l.includes(k));
+  return`<h2>Kondisjonsformer</h2><p class="mut sm">Den øverste er forvalgt. De andre er alternativer.</p>${l.map((k,j)=>{const o=ov(k),q=`${p}.prog.${k}`,b=d.prog[k];return`<details id="k-${esc(k)}" ${j?'':'open'}><summary>${esc(o.navn)} <span class="mut sm" style="font-weight:400"><span data-tot="${esc(q)}">${vis(tall(totMin(b)))}</span> min</span></summary><div>${profil(b,-1)}
+    ${b.map((x,i)=>`<div class="bl"><div class="ovr" style="grid-template-columns:repeat(${1+o.felt.length},1fr)">${inp('Del '+(i+1),`${q}.${i}.navn`,x.navn,'','br')}${inp('Minutter',`${q}.${i}.min`,x.min,N)}${o.felt.map((f,n)=>inp(esc(f.navn+(f.enhet?` (${f.enhet})`:'')),`${q}.${i}.v.${n}`,x.v?.[n]??0,N)).join('')}</div><div class="row wrap" style="margin-top:8px;gap:6px">${pil('flytt',q,i,b.length)}${kn('Kopier','kopdel',{p:q,i})}<span class="g"></span>${kn('Slett','fjern',{p:q,i},'s bad',`data-sikker ${b.length>1?'':'disabled'}`)}</div></div>`).join('')}
+    <div class="row wrap" style="margin-top:16px">${bildeKn(k)}${kn('Navn og tips','tilov',{v:k})}${j?kn('Sett øverst','forst',{p,v:k}):''}${kn('Fjern fra økta','fjernform',{p,v:k},'s bad','data-sikker')}</div></div></details>`}).join('')}
+  <div class="to" style="margin-top:12px">${rest.length?`<select class="f" style="margin:0" data-form="${esc(p)}" aria-label="Legg til kondisjonsform"><option value="">+ Legg til kondisjonsform</option>${valg(rest)}</select>`:''}${kn('+ Lag ny form','nyform',{p},'')}</div>`}
+
+/* ---------- Øvelser ---------- */
+function ovside(){
+  if(redOv&&plan.ovelser[redOv])return ovHTML(redOv);
+  return`<div class="row wrap"><h1 class="g">Øvelser</h1>${kn('+ Ny øvelse','nyov',{},'p')}</div><label>Søk<input class="f" type="search" data-sok value="${esc(sok)}"></label><div class="liste" id="ovl">${ovliste()}</div>`}
+const ovliste=()=>Object.entries(plan.ovelser).filter(([,o])=>(o.navn+' '+o.muskler).toLowerCase().includes(sok.toLowerCase())).sort((a,b)=>a[1].navn.localeCompare(b[1].navn,'nb')).map(([k,o])=>`<div class="card ovk"><button data-a="tilov" data-v="${esc(k)}"><b>${esc(o.navn)}</b><br><span class="mut sm">${esc(o.muskler)}${!egne.has(k)&&o.video?'. Har lenke':''}</span></button>${bildeKn(k)}</div>`).join('')||'<p class="mut">Ingen treff.</p>';
+function ovHTML(k){const o=plan.ovelser[k],p='ovelser.'+k;
+  return`<div class="row wrap">${kn(redOkt?'← Tilbake til økta':'← Alle øvelser','lukkov')}<span class="g"></span>${kn('Slett','slettov',{v:k},'s bad','data-sikker')}</div><h1 style="margin-top:12px">${esc(o.navn)}</h1><p class="mut">Gjelder alle steder øvelsen brukes.</p>
+  <div class="to"><div class="card"><h3>Bilde og video</h3><div id="prov">${videoHTML(o,k)}</div>
+    <div class="row" style="margin-top:12px">${kn(egne.has(k)?'Bytt bilde eller video':'+ Velg bilde eller video','velg',{v:k},'p g')}</div>${egne.has(k)?`<div style="margin-top:8px">${kn('Fjern','slettbilde',{v:k},'s bad','data-sikker')}</div>`:''}
+    <p class="mut sm" style="margin-top:8px">Lagres bare på enheten du sitter på nå, og publiseres aldri. Enklest er å legge det inn rett i appen på telefonen. Bruker du PC, flytter du alt samlet under <b>Publisering</b>.</p>
+    ${inp('Eller lenke til YouTube eller Vimeo (offentlig)',p+'.video',o.video,'autocapitalize="off" data-media')}</div>
+  <div class="card">${inp('Navn',p+'.navn',o.navn)}${inp('Muskler',p+'.muskler',o.muskler)}<label>Tips, ett per linje<textarea class="f" data-p="${esc(p)}.tips" data-l>${esc((o.tips||[]).join('\n'))}</textarea></label>
+    <div class="g3">${sel('Logges som',p+'.enhet',o.enhet,[['kg','Kg og reps'],['reps','Bare reps'],['sek','Sekunder'],['cardio','Cardio']])}${o.enhet==='cardio'?'':inp(o.enhet==='sek'?'Øk med (sek)':'Øk med (kg)',p+'.steg',o.steg,N)}</div>
+    ${o.enhet==='cardio'?`<h3 style="margin-top:18px">Verdier på skjermen</h3>${o.felt.map((f,i)=>`<div class="g3">${inp('Navn',`${p}.felt.${i}.navn`,f.navn)}${inp('Enhet',`${p}.felt.${i}.enhet`,f.enhet)}${inp('Steg',`${p}.felt.${i}.steg`,f.steg,N)}</div>`).join('')}`:''}</div></div>`}
+
+/* ---------- Innstillinger og GitHub ---------- */
+const kobling=()=>{const g=get('github'),t=nokkelen();return g&&t?{...g,t}:null};
+function nokkelen(){try{return sessionStorage.getItem('trening.nokkel')||localStorage.getItem('trening.nokkel')||mem.nokkel}catch(e){return mem.nokkel}}
+function settNokkel(t,husk){mem.nokkel=t;try{sessionStorage.removeItem('trening.nokkel');localStorage.removeItem('trening.nokkel');if(t)(husk?localStorage:sessionStorage).setItem('trening.nokkel',t)}catch(e){}}
+function gjett(){const g=get('github');if(g)return g;const m=location.hostname.match(/^(.+)\.github\.io$/);return m?{eier:m[1],repo:location.pathname.split('/').filter(x=>x&&!x.endsWith('.html'))[0]||m[1]+'.github.io'}:{eier:'',repo:''}}
+function innst(){const g=gjett(),k=kobling();
+  return`<div class="smal"><h1>Publisering</h1><div class="card"><h3>Koble til GitHub</h3>
+  ${k?`<p style="margin:6px 0 12px">Koblet til <b>${esc(k.eier)}/${esc(k.repo)}</b>. «Publiser» sender planen rett til appen.</p>${kn('Koble fra på denne enheten','frakoble',{},'s bad','data-sikker')}`
+  :`<p class="mut sm" style="margin-top:4px">Gjøres én gang. Da kan du publisere planen med ett trykk. Bilder og videoer blir ikke med.</p>
+  <ol class="steg sm"><li>Åpne <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">ny nøkkel hos GitHub</a>.</li><li>Under «Repository access»: velg <b>Only select repositories</b> og bare trenings-repoet.</li><li>Under «Permissions»: gi <b>Contents</b> tilgangen <b>Read and write</b>. Ikke noe annet.</li><li>Kopier nøkkelen og lim den inn her.</li></ol>
+  <div class="g3"><label>Brukernavn<input class="f" id="geier" value="${esc(g.eier)}" autocapitalize="off"></label><label>Repo<input class="f" id="grepo" value="${esc(g.repo)}" autocapitalize="off"></label></div>
+  <label>Nøkkel<input class="f" id="gnok" type="password" autocomplete="off"></label><label class="row" style="font-weight:400"><input type="checkbox" id="ghusk" style="width:22px;height:22px"> Husk nøkkelen på denne enheten</label>
+  <p class="mut sm" style="margin:10px 0 14px">Nøkkelen lagres bare i nettleseren din og sendes bare til GitHub. Ikke velg «Husk» på en maskin andre bruker.</p>${kn('Koble til','koble',{},'p w')}`}</div>
+  <div class="card"><h3>Flytt bilder til telefonen</h3><p class="mut sm" style="margin:4px 0 12px">Har du lagt inn bilder på denne maskinen? Lag en pakke, send den direkte til telefonen (AirDrop, Nærdeling eller kabel), og velg <b>Mer → Legg inn bilder → Hent inn pakke</b> i appen. Pakken er ikke låst, så ikke legg den i GitHub.</p>${kn('Lag pakke','pakke')}</div>
+  <div class="card"><h3>Uten GitHub-kobling</h3><p class="mut sm" style="margin:4px 0 12px">Last ned planen og bytt ut plan.json i repoet for hånd.</p><div class="row wrap">${kn('Last ned plan.json','lastned')}${kn('Hent inn plan','les')}</div></div>
+  <div class="card"><h3>Angre</h3><p class="mut sm" style="margin:4px 0 12px">Fjerner alt du har endret siden forrige publisering.</p>${kn('Forkast endringer','forkast',{},'s bad','data-sikker')}</div></div>`}
+
+async function gh(k,sti='',opt={}){let r;try{r=await fetch(`https://api.github.com/repos/${encodeURIComponent(k.eier)}/${encodeURIComponent(k.repo)}${sti}`,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+k.t,Accept:'application/vnd.github+json'}})}catch(e){throw Error('Fikk ikke kontakt med GitHub. Sjekk nettet.')}
+  if(r.status===404&&opt.tom)return null;if(r.ok)return r.json();
+  throw Error({401:'Nøkkelen er ugyldig eller utløpt. Lag en ny under Publisering.',403:'Nøkkelen mangler skrivetilgang (Contents: Read and write).',404:'Fant ikke repoet. Sjekk navnet og at nøkkelen gjelder riktig repo.',409:'Noen andre publiserte samtidig. Prøv igjen.',422:'GitHub godtok ikke fila.'}[r.status]||'GitHub svarte med feil '+r.status)}
+const b64=blob=>new Promise((ok,feil)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>feil(Error('Kunne ikke lese fila'));r.readAsDataURL(blob)});
+let tving=false;
+async function publiser(){const k=kobling();if(!k){fane='pub';tegn();return toast('Koble til GitHub først, eller last ned plan.json')}
+  if(opptatt)return;opptatt=true;status();const sendt=plan.oppdatert;
+  try{const f=await gh(k,'/contents/plan.json',{tom:1});
+    if(f&&!tving){let ute=0;try{ute=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(f.content.replace(/\s/g,'')),c=>c.charCodeAt(0)))).oppdatert||0}catch(e){}
+      if(ute>Math.max(get('pubTid')||0,get('publisert')?.oppdatert||0,STD.oppdatert)){tving=true;setTimeout(()=>tving=false,8000);throw Error('Planen er endret fra en annen enhet. Trykk Publiser igjen for å overskrive den.')}}
+    await gh(k,'/contents/plan.json',{method:'PUT',body:JSON.stringify({message:'Oppdatert treningsplan',content:await b64(new Blob([JSON.stringify(plan,null,1)])),...(f?{sha:f.sha}:{})})});
+    tving=false;put('pubTid',sendt);toast('Publisert! Appen får planen om et par minutter.')}
+  catch(e){toast(e.message)}opptatt=false;status()}
+let velgId='';$('#mfil').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&await tattImot(velgId,f))tegn(false)});
+
+/* ---------- Tegning og handlinger ---------- */
+function tegn(topp=true){const y=scrollY,a=topp?null:[...document.querySelectorAll('details[id]')].map(d=>[d.id,d.open]);
+  $('#faner').innerHTML=[['uke','Ukeplan'],['okter','Økter'],['ov','Øvelser'],['pub','Publisering']].map(([k,l])=>`<button data-a="fane" data-v="${k}" ${fane===k?'aria-current="page"':''}>${l}</button>`).join('');
+  app.innerHTML={uke:ukeside,okter:okterside,ov:ovside,pub:innst}[fane]();a?.forEach(([i,o])=>{const d=document.getElementById(i);if(d)d.open=o});status();fyllMini();scrollTo(0,topp?0:y)}
+const L=(topp=false)=>{lagre();tegn(topp)};
+const settFormer=(d,l)=>{l=[...new Set(l)];d.ovelser=l.length?[{id:l[0],alt:l.slice(1)}]:[];sikreProg(d);L()};
+const brukt=f=>[...plan.dager,...Object.values(plan.uker).flatMap(u=>u.okter.map(e=>e.egen).filter(Boolean))].find(d=>d.ovelser.some(f));
+const A={
+  fane:b=>{fane=b.v;redOkt=redOv=null;tegn()},publiser,
+  ukeb:b=>{uke=nokkel(+b.d,uke);tegn(false)},ukenaa:()=>{uke=nokkel();tegn()},std:()=>{uke='std';tegn()},
+  fjernent:b=>{okterRef().splice(b.i,1);L()},
+  redent:b=>{if(uke==='std'){redOkt='dager.'+plan.dager.findIndex(d=>d.id===plan.standarduke[b.i].okt);fane='okter';return tegn()}
+    const u=ukeFor(uke).okter[b.i],d=oktFor(u);if(!u.egen){const e=egenUke().okter[b.i];e.egen=structuredClone(d);lagre()}redOkt=`uker.${uke}.okter.${b.i}.egen`;fane='okter';tegn()},
+  uegen:b=>{const e=at(b.p.slice(0,-5));delete e.egen;redOkt=null;fane='uke';L(true)},
+  kopuke:()=>{const n=nokkel(1,uke),u=structuredClone(ukeFor(uke));u.notat='';plan.uker[n]=u;uke=n;L();toast('Kopiert til uke '+ukenr(n))},
+  bruksom:()=>{plan.standarduke=plan.uker[uke].okter.map(({id,dag,okt})=>({id,dag,okt}));L();toast('Dette er nå standarduka')},
+  nulluke:()=>{delete plan.uker[uke];L()},
+  aapne:b=>{redOkt=b.p;tegn()},lukk:()=>{if(redOkt?.startsWith('uker.')){uke=redOkt.split('.')[1];fane='uke'}redOkt=null;tegn()},
+  nyokt:b=>{const c=b.v==='cardio';plan.dager.push({id:nyId(),navn:c?'Ny cardioøkt':'Ny styrkeøkt',merke:String(plan.dager.length+1),farge:'gronn',type:b.v,fokus:'',oppvarming:'',ovelser:[],...(c?{prog:{}}:{})});redOkt='dager.'+(plan.dager.length-1);L(true)},
+  kopokt:b=>{const d=structuredClone(plan.dager[b.i]);d.id=nyId();d.navn+=' kopi';plan.dager.push(d);redOkt='dager.'+(plan.dager.length-1);L(true);toast('Du redigerer nå kopien')},
+  slettokt:b=>{const id=plan.dager[b.i].id;if(plan.standarduke.some(e=>e.okt===id))return toast('Økta ligger i standarduka. Fjern den der først.');const u=Object.keys(plan.uker).sort().find(k=>k>=nokkel()&&plan.uker[k].okter.some(e=>e.okt===id&&!e.egen));if(u)return toast(`Økta er planlagt i uke ${ukenr(u)}. Fjern den der først.`);plan.dager.splice(b.i,1);redOkt=null;L(true)},
+  flytt:b=>{const l=at(b.p),i=+b.i,j=i+ +b.d;if(l[j]){[l[i],l[j]]=[l[j],l[i]];L()}},
+  fjern:b=>{at(b.p).splice(b.i,1);L()},kopdel:b=>{const l=at(b.p);l.splice(+b.i+1,0,structuredClone(l[b.i]));L()},
+  leggov:b=>{const l=at(b.p).ovelser,f=ovValg(false).find(([k])=>!l.some(o=>o.id===k))||ovValg(false)[0];if(!f)return toast('Lag en øvelse under Øvelser først');l.push({id:f[0],alt:[],sett:2,min:8,maks:12,pause:90});L();app.querySelector('.card:last-of-type')?.scrollIntoView({block:'center'})},
+  forst:b=>{const d=at(b.p);settFormer(d,[b.v,...former(d)])},fjernform:b=>{const d=at(b.p);settFormer(d,former(d).filter(k=>k!==b.v))},
+  nyform:b=>{const k=nyId();plan.ovelser[k]={navn:'Ny kondisjonsform',muskler:'Kondisjon',tips:[],enhet:'cardio',steg:1,video:''};sikreCardio(plan.ovelser[k]);const d=at(b.p);settFormer(d,[...former(d),k]);A.tilov({v:k})},
+  tilov:b=>{redOv=b.v;fane='ov';tegn()},lukkov:()=>{redOv=null;if(redOkt)fane='okter';tegn()},
+  nyov:()=>{const k=nyId();plan.ovelser[k]={navn:'Ny øvelse',muskler:'',tips:[],enhet:'kg',steg:2.5,video:'',bilde:''};redOv=k;L(true);const i=app.querySelector('[data-p$=".navn"]');i.focus();i.select()},
+  slettov:b=>{const d=brukt(o=>o.id===b.v||o.alt?.includes(b.v));if(d)return toast('Øvelsen brukes i '+d.navn+'. Fjern den der først.');delete plan.ovelser[b.v];redOv=null;L(true)},
+  spill:(b,el)=>{el.parentNode.innerHTML=`<iframe src="${esc(b.u)}" allow="autoplay;fullscreen" allowfullscreen title="Video"></iframe>`},
+  koble:async()=>{const k={eier:$('#geier').value.trim(),repo:$('#grepo').value.trim(),t:$('#gnok').value.trim()},h=$('#ghusk').checked;if(!k.eier||!k.repo||!k.t)return toast('Fyll ut alle tre feltene');try{await gh(k);put('github',{eier:k.eier,repo:k.repo});settNokkel(k.t,h);tegn();toast('Koblet til')}catch(e){toast(e.message)}},
+  frakoble:()=>{settNokkel('');tegn()},
+  velg:b=>{velgId=b.v;$('#mfil').value='';$('#mfil').click()},pakke:lagPakke,slettbilde:async b=>{try{await slettEgen(b.v)}catch(e){}tegn(false)},
+  lastned:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,1)],{type:'application/json'}));a.download='plan.json';a.click()},
+  les:()=>{$('#fil').value='';$('#fil').click()},
+  forkast:()=>{const p=get('publisert');put('utkast',null);velgPlan();put('pubTid',plan.oppdatert);tegn();toast(p?'Tilbake til publisert plan':'Tilbake til startplanen')}
+};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;
+  if('sikker'in b.dataset&&!b.dataset.klar){const t=b.textContent;b.dataset.klar=1;b.textContent='Sikker?';setTimeout(()=>{delete b.dataset.klar;b.textContent=t},3000);return}A[b.dataset.a](b.dataset,b)});
+document.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.sok!=null){sok=t.value;$('#ovl').innerHTML=ovliste();fyllMini()}
+  if(d.notat!=null){egenUke().notat=t.value;lagre()}
+  if(d.p&&t.tagName!=='SELECT'&&d.n==null){sett(d.p,d.l!=null?t.value.split('\n').map(s=>s.trim()).filter(Boolean):t.value);lagre()}});
+function sett(p,v){const s=p.split('.');let o=plan;for(const k of s.slice(0,-1))o=o[k]??=[];o[s.at(-1)]=v}
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+  if(d.legg!=null){if(t.value){okterRef().push({id:nyId(),dag:+d.legg,okt:t.value});L()}return}
+  if(d.flytt!=null){okterRef()[d.flytt].dag=+t.value;return L()}
+  if(d.form){const x=at(d.form);if(t.value)settFormer(x,[...former(x),t.value]);return}
+  if(!d.p)return;
+  if(d.media!=null){sett(d.p,t.value.trim());lagre();$('#prov').innerHTML=videoHTML(plan.ovelser[redOv],redOv);return}
+  if(t.tagName==='SELECT'){sett(d.p,t.value);const m=d.p.match(/^(.*\.ovelser\.\d+)\.(id|alt)/);if(m){const o=at(m[1]);o.alt=[...new Set((o.alt||[]).filter(a=>a&&a!==o.id))]}
+    if(d.p.endsWith('.enhet')){const o=plan.ovelser[redOv];if(t.value==='cardio')sikreCardio(o)}return L()}
+  if(d.n!=null){let v=tall(t.value);const s=d.p.split('.'),k=s.at(-1),far=at(s.slice(0,-1).join('.'));
+    if(d.p.includes('.prog.')){if(k==='min')v=Math.min(300,Math.max(.25,v))}
+    else if(['sett','min','maks'].includes(k)){v=Math.max(1,Math.round(v));if(k==='sett')v=Math.min(10,v)}
+    sett(d.p,v);t.value=v;
+    if(!d.p.includes('.prog.')&&(k==='min'||k==='maks')&&far.maks<far.min){const a=k==='min'?'maks':'min';far[a]=v;const x=document.querySelector(`[data-p="${s.slice(0,-1).join('.')}.${a}"]`);if(x)x.value=v}
+    document.querySelectorAll('[data-tot]').forEach(x=>{const b=at(x.dataset.tot);x.textContent=vis(tall(totMin(b)));x.closest('details').querySelector('.prof').outerHTML=profil(b,-1)});lagre()}});
+$('#fil').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!gyldig(j))throw 0;plan=norm(j);L(true);toast('Planen er hentet inn')}catch(x){toast('Fila kunne ikke leses')}});
+if(get('pubTid')==null)put('pubTid',get('utkast')?STD.oppdatert:plan.oppdatert);
+tegn();egneKlar.then(()=>{if(egne.size&&fane!=='uke')tegn(false)});
+if(location.protocol.startsWith('http'))fetch('plan.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(p=>{if(!gyldig(p))return;const f=plan.oppdatert||0;put('publisert',p);if((p.oppdatert||0)>f){velgPlan();put('pubTid',plan.oppdatert);tegn(false)}}).catch(()=>{});
+oppdaterSelv(()=>!document.activeElement?.matches('input,textarea,select'));
+</script>
+</body>
+</html>

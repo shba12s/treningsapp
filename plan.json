@@ -1,0 +1,955 @@
+{
+ "oppdatert": 4,
+ "dager": [
+  {
+   "id": "a",
+   "navn": "Trening 1",
+   "merke": "1",
+   "farge": "bla",
+   "type": "styrke",
+   "fokus": "Helkropp, fokus på bein og press",
+   "oppvarming": "5 min rolig sykkel eller gange, så ett lett sett av første øvelse.",
+   "ovelser": [
+    {
+     "id": "goblet",
+     "alt": [
+      "beinpress"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "brystpress",
+     "alt": [
+      "pushup"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "sitroing",
+     "alt": [
+      "manualroing"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "seteloft",
+     "alt": [
+      "laarcurl"
+     ],
+     "sett": 2,
+     "min": 10,
+     "maks": 15,
+     "pause": 60
+    },
+    {
+     "id": "planke",
+     "alt": [
+      "deadbug"
+     ],
+     "sett": 2,
+     "min": 20,
+     "maks": 40,
+     "pause": 60
+    }
+   ]
+  },
+  {
+   "id": "b",
+   "navn": "Trening 2",
+   "merke": "2",
+   "farge": "gul",
+   "type": "styrke",
+   "fokus": "Helkropp, fokus på bakside og rygg",
+   "oppvarming": "5 min rolig romaskin eller gange, så ett lett sett av første øvelse.",
+   "ovelser": [
+    {
+     "id": "rdl",
+     "alt": [
+      "seteloft"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "nedtrekk",
+     "alt": [
+      "strikknedtrekk"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "stepup",
+     "alt": [
+      "splitt"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 10,
+     "pause": 90
+    },
+    {
+     "id": "skulderpress",
+     "alt": [
+      "skuldermaskin"
+     ],
+     "sett": 2,
+     "min": 8,
+     "maks": 12,
+     "pause": 90
+    },
+    {
+     "id": "fuglehund",
+     "alt": [
+      "deadbug"
+     ],
+     "sett": 2,
+     "min": 6,
+     "maks": 10,
+     "pause": 60
+    }
+   ]
+  },
+  {
+   "id": "i",
+   "navn": "Cardio",
+   "merke": "C",
+   "farge": "rod",
+   "type": "cardio",
+   "fokus": "30 minutter jevn kondisjon",
+   "oppvarming": "Du skal bli varm og andpusten, men fortsatt kunne si korte setninger. Skru ned hvis det blir for tungt.",
+   "ovelser": [
+    {
+     "id": "incline",
+     "alt": [
+      "roing",
+      "sykkel"
+     ]
+    }
+   ],
+   "prog": {
+    "incline": [
+     {
+      "navn": "Oppvarming",
+      "min": 5,
+      "v": [
+       2,
+       4.5
+      ]
+     },
+     {
+      "navn": "Slak bakke",
+      "min": 5,
+      "v": [
+       5,
+       4.5
+      ]
+     },
+     {
+      "navn": "Bratt bakke",
+      "min": 5,
+      "v": [
+       8,
+       4.5
+      ]
+     },
+     {
+      "navn": "Slak bakke",
+      "min": 5,
+      "v": [
+       5,
+       4.5
+      ]
+     },
+     {
+      "navn": "Bratt bakke",
+      "min": 5,
+      "v": [
+       8,
+       4.5
+      ]
+     },
+     {
+      "navn": "Nedtrapping",
+      "min": 5,
+      "v": [
+       1,
+       4
+      ]
+     }
+    ],
+    "roing": [
+     {
+      "navn": "Oppvarming",
+      "min": 5,
+      "v": [
+       3,
+       18
+      ]
+     },
+     {
+      "navn": "Jevnt press",
+      "min": 4,
+      "v": [
+       4,
+       22
+      ]
+     },
+     {
+      "navn": "Rolig",
+      "min": 1,
+      "v": [
+       4,
+       18
+      ]
+     },
+     {
+      "navn": "Jevnt press",
+      "min": 4,
+      "v": [
+       4,
+       22
+      ]
+     },
+     {
+      "navn": "Rolig",
+      "min": 1,
+      "v": [
+       4,
+       18
+      ]
+     },
+     {
+      "navn": "Jevnt press",
+      "min": 4,
+      "v": [
+       4,
+       22
+      ]
+     },
+     {
+      "navn": "Rolig",
+      "min": 1,
+      "v": [
+       4,
+       18
+      ]
+     },
+     {
+      "navn": "Jevnt press",
+      "min": 4,
+      "v": [
+       4,
+       22
+      ]
+     },
+     {
+      "navn": "Rolig",
+      "min": 1,
+      "v": [
+       4,
+       18
+      ]
+     },
+     {
+      "navn": "Nedtrapping",
+      "min": 5,
+      "v": [
+       3,
+       18
+      ]
+     }
+    ],
+    "sykkel": [
+     {
+      "navn": "Oppvarming",
+      "min": 5,
+      "v": [
+       3,
+       75
+      ]
+     },
+     {
+      "navn": "Jevn fart",
+      "min": 20,
+      "v": [
+       6,
+       80
+      ]
+     },
+     {
+      "navn": "Nedtrapping",
+      "min": 5,
+      "v": [
+       3,
+       75
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "lang",
+   "navn": "Langkjøring",
+   "merke": "L",
+   "farge": "gronn",
+   "type": "cardio",
+   "fokus": "45 minutter rolig ute eller på mølle",
+   "oppvarming": "Dette skal være rolig hele veien. Pulstallene er bare omtrentlige, gå etter prat-testen.",
+   "ovelser": [
+    {
+     "id": "jogg_rolig",
+     "alt": [
+      "sykkel"
+     ]
+    }
+   ],
+   "prog": {
+    "jogg_rolig": [
+     {
+      "navn": "Rask gange",
+      "min": 5,
+      "v": [
+       3,
+       110
+      ]
+     },
+     {
+      "navn": "Rolig jogg",
+      "min": 10,
+      "v": [
+       4,
+       140
+      ]
+     },
+     {
+      "navn": "Gange",
+      "min": 2,
+      "v": [
+       3,
+       120
+      ]
+     },
+     {
+      "navn": "Rolig jogg",
+      "min": 10,
+      "v": [
+       4,
+       140
+      ]
+     },
+     {
+      "navn": "Gange",
+      "min": 2,
+      "v": [
+       3,
+       120
+      ]
+     },
+     {
+      "navn": "Rolig jogg",
+      "min": 10,
+      "v": [
+       4,
+       140
+      ]
+     },
+     {
+      "navn": "Gange ned",
+      "min": 6,
+      "v": [
+       2,
+       110
+      ]
+     }
+    ],
+    "sykkel": [
+     {
+      "navn": "Oppvarming",
+      "min": 5,
+      "v": [
+       3,
+       75
+      ]
+     },
+     {
+      "navn": "Rolig og jevnt",
+      "min": 35,
+      "v": [
+       4,
+       80
+      ]
+     },
+     {
+      "navn": "Nedtrapping",
+      "min": 5,
+      "v": [
+       3,
+       75
+      ]
+     }
+    ]
+   }
+  }
+ ],
+ "ovelser": {
+  "goblet": {
+   "navn": "Goblet knebøy",
+   "muskler": "Lår og sete",
+   "tips": [
+    "Hold manualen tett inntil brystet",
+    "Sett deg ned mellom hoftene",
+    "Hele foten i gulvet"
+   ],
+   "enhet": "kg",
+   "steg": 2,
+   "video": ""
+  },
+  "beinpress": {
+   "navn": "Beinpress",
+   "muskler": "Lår og sete",
+   "tips": [
+    "Hele korsryggen mot puta",
+    "Senk rolig, press gjennom hele foten",
+    "Ikke smell knærne rett ut"
+   ],
+   "enhet": "kg",
+   "steg": 5,
+   "video": ""
+  },
+  "brystpress": {
+   "navn": "Brystpress med manualer",
+   "muskler": "Bryst, skuldre og triceps",
+   "tips": [
+    "Skulderbladene ned og sammen",
+    "Albuene litt inn mot kroppen",
+    "Senk rolig til brysthøyde"
+   ],
+   "enhet": "kg",
+   "steg": 1,
+   "video": ""
+  },
+  "pushup": {
+   "navn": "Push-up mot benk",
+   "muskler": "Bryst, skuldre og triceps",
+   "tips": [
+    "Rett linje fra hode til hæl",
+    "Brystet mot benken",
+    "Høyere benk gjør det lettere"
+   ],
+   "enhet": "reps",
+   "steg": 1,
+   "video": ""
+  },
+  "sitroing": {
+   "navn": "Sittende roing",
+   "muskler": "Øvre rygg og biceps",
+   "tips": [
+    "Sitt høyt med stolt bryst",
+    "Trekk albuene bakover",
+    "Slipp rolig fram igjen"
+   ],
+   "enhet": "kg",
+   "steg": 2.5,
+   "video": ""
+  },
+  "manualroing": {
+   "navn": "Enarms manualroing",
+   "muskler": "Øvre rygg og biceps",
+   "tips": [
+    "Støtt deg med hånda på benken",
+    "Trekk manualen mot hofta",
+    "Like mange på hver side"
+   ],
+   "enhet": "kg",
+   "steg": 2,
+   "video": ""
+  },
+  "seteloft": {
+   "navn": "Seteløft",
+   "muskler": "Sete og bakside lår",
+   "tips": [
+    "Hælene nær setet",
+    "Press hofta opp og klem setet",
+    "Unngå å svaie ryggen på toppen"
+   ],
+   "enhet": "kg",
+   "steg": 2.5,
+   "video": ""
+  },
+  "laarcurl": {
+   "navn": "Lårcurl i maskin",
+   "muskler": "Bakside lår",
+   "tips": [
+    "Still knærne på linje med leddet i maskinen",
+    "Trekk kontrollert",
+    "Bruk to sekunder tilbake"
+   ],
+   "enhet": "kg",
+   "steg": 2.5,
+   "video": ""
+  },
+  "planke": {
+   "navn": "Planke",
+   "muskler": "Mage og kjerne",
+   "tips": [
+    "Albuene under skuldrene",
+    "Stram mage og sete",
+    "Pust rolig hele veien"
+   ],
+   "enhet": "sek",
+   "steg": 5,
+   "video": ""
+  },
+  "deadbug": {
+   "navn": "Dead bug",
+   "muskler": "Mage og kjerne",
+   "tips": [
+    "Korsryggen i gulvet",
+    "Senk motsatt arm og bein",
+    "Gå bare så langt du har kontroll"
+   ],
+   "enhet": "reps",
+   "steg": 1,
+   "video": ""
+  },
+  "rdl": {
+   "navn": "Rumensk markløft",
+   "muskler": "Bakside lår og sete",
+   "tips": [
+    "Skyv hofta bakover",
+    "Manualene tett langs beina",
+    "Stopp når det strammer bak lårene"
+   ],
+   "enhet": "kg",
+   "steg": 2,
+   "video": ""
+  },
+  "nedtrekk": {
+   "navn": "Nedtrekk",
+   "muskler": "Rygg og biceps",
+   "tips": [
+    "Trekk stanga mot øvre bryst",
+    "Tenk albuene ned i lomma",
+    "Slipp rolig helt opp"
+   ],
+   "enhet": "kg",
+   "steg": 2.5,
+   "video": ""
+  },
+  "strikknedtrekk": {
+   "navn": "Nedtrekk med strikk",
+   "muskler": "Rygg og biceps",
+   "tips": [
+    "Fest strikken godt over deg",
+    "Trekk albuene ned langs siden",
+    "Hold igjen på vei opp"
+   ],
+   "enhet": "reps",
+   "steg": 1,
+   "video": ""
+  },
+  "stepup": {
+   "navn": "Step-up på kasse",
+   "muskler": "Lår og sete",
+   "tips": [
+    "Hele foten på kassa",
+    "Press fra med beinet som står på kassa",
+    "Repetisjonene gjelder per bein"
+   ],
+   "enhet": "kg",
+   "steg": 1,
+   "video": ""
+  },
+  "splitt": {
+   "navn": "Splittknebøy",
+   "muskler": "Lår og sete",
+   "tips": [
+    "Lang nok avstand til å stå støtt",
+    "Bakre kne rett ned",
+    "Hold deg gjerne i noe for balansen"
+   ],
+   "enhet": "kg",
+   "steg": 1,
+   "video": ""
+  },
+  "skulderpress": {
+   "navn": "Sittende skulderpress",
+   "muskler": "Skuldre og triceps",
+   "tips": [
+    "Ryggen mot støtten",
+    "Press opp uten å svaie",
+    "Senk til ørehøyde"
+   ],
+   "enhet": "kg",
+   "steg": 1,
+   "video": ""
+  },
+  "skuldermaskin": {
+   "navn": "Skulderpress i maskin",
+   "muskler": "Skuldre og triceps",
+   "tips": [
+    "Still setet så håndtakene er i skulderhøyde",
+    "Press jevnt",
+    "Senk rolig"
+   ],
+   "enhet": "kg",
+   "steg": 2.5,
+   "video": ""
+  },
+  "fuglehund": {
+   "navn": "Fuglehund",
+   "muskler": "Kjerne og korsrygg",
+   "tips": [
+    "Hendene under skuldrene, knærne under hofta",
+    "Strekk motsatt arm og bein",
+    "Hold hofta i ro. Repetisjonene gjelder per side"
+   ],
+   "enhet": "reps",
+   "steg": 1,
+   "video": ""
+  },
+  "incline": {
+   "navn": "Incline gange",
+   "muskler": "Kondisjon, sete og legger",
+   "tips": [
+    "Slipp håndtakene så godt du kan",
+    "Len deg lett fram fra anklene, ikke fra hofta",
+    "Senk farten før du begynner å holde deg fast"
+   ],
+   "enhet": "cardio",
+   "steg": 1,
+   "video": "",
+   "felt": [
+    {
+     "navn": "Stigning",
+     "enhet": "%",
+     "steg": 1
+    },
+    {
+     "navn": "Fart",
+     "enhet": "km/t",
+     "steg": 0.5
+    }
+   ],
+   "blokker": [
+    {
+     "navn": "Oppvarming",
+     "min": 5,
+     "v": [
+      2,
+      4.5
+     ]
+    },
+    {
+     "navn": "Slak bakke",
+     "min": 5,
+     "v": [
+      5,
+      4.5
+     ]
+    },
+    {
+     "navn": "Bratt bakke",
+     "min": 5,
+     "v": [
+      8,
+      4.5
+     ]
+    },
+    {
+     "navn": "Slak bakke",
+     "min": 5,
+     "v": [
+      5,
+      4.5
+     ]
+    },
+    {
+     "navn": "Bratt bakke",
+     "min": 5,
+     "v": [
+      8,
+      4.5
+     ]
+    },
+    {
+     "navn": "Nedtrapping",
+     "min": 5,
+     "v": [
+      1,
+      4
+     ]
+    }
+   ]
+  },
+  "roing": {
+   "navn": "Roing",
+   "muskler": "Kondisjon, bein og rygg",
+   "tips": [
+    "Press fra med beina først, så rygg, så armer",
+    "Motsatt rekkefølge på vei fram",
+    "Lange, rolige tak framfor mange raske"
+   ],
+   "enhet": "cardio",
+   "steg": 1,
+   "video": "",
+   "felt": [
+    {
+     "navn": "Motstand",
+     "enhet": "",
+     "steg": 1
+    },
+    {
+     "navn": "Tak",
+     "enhet": "per min",
+     "steg": 1
+    }
+   ],
+   "blokker": [
+    {
+     "navn": "Oppvarming",
+     "min": 5,
+     "v": [
+      3,
+      18
+     ]
+    },
+    {
+     "navn": "Jevnt press",
+     "min": 4,
+     "v": [
+      4,
+      22
+     ]
+    },
+    {
+     "navn": "Rolig",
+     "min": 1,
+     "v": [
+      4,
+      18
+     ]
+    },
+    {
+     "navn": "Jevnt press",
+     "min": 4,
+     "v": [
+      4,
+      22
+     ]
+    },
+    {
+     "navn": "Rolig",
+     "min": 1,
+     "v": [
+      4,
+      18
+     ]
+    },
+    {
+     "navn": "Jevnt press",
+     "min": 4,
+     "v": [
+      4,
+      22
+     ]
+    },
+    {
+     "navn": "Rolig",
+     "min": 1,
+     "v": [
+      4,
+      18
+     ]
+    },
+    {
+     "navn": "Jevnt press",
+     "min": 4,
+     "v": [
+      4,
+      22
+     ]
+    },
+    {
+     "navn": "Rolig",
+     "min": 1,
+     "v": [
+      4,
+      18
+     ]
+    },
+    {
+     "navn": "Nedtrapping",
+     "min": 5,
+     "v": [
+      3,
+      18
+     ]
+    }
+   ]
+  },
+  "sykkel": {
+   "navn": "Sykkel",
+   "muskler": "Kondisjon og lår",
+   "tips": [
+    "Liten bøy i kneet når pedalen er nederst",
+    "Hold jevn tråkkfrekvens"
+   ],
+   "enhet": "cardio",
+   "steg": 1,
+   "video": "",
+   "felt": [
+    {
+     "navn": "Motstand",
+     "enhet": "",
+     "steg": 1
+    },
+    {
+     "navn": "Tråkk",
+     "enhet": "per min",
+     "steg": 5
+    }
+   ],
+   "blokker": [
+    {
+     "navn": "Oppvarming",
+     "min": 5,
+     "v": [
+      3,
+      75
+     ]
+    },
+    {
+     "navn": "Jevn fart",
+     "min": 20,
+     "v": [
+      6,
+      80
+     ]
+    },
+    {
+     "navn": "Nedtrapping",
+     "min": 5,
+     "v": [
+      3,
+      75
+     ]
+    }
+   ]
+  },
+  "jogg_rolig": {
+   "navn": "Rolig jogg",
+   "muskler": "Kondisjon og bein",
+   "tips": [
+    "Så rolig at du kan prate i hele setninger",
+    "Gå når du trenger det",
+    "Korte, lette steg"
+   ],
+   "enhet": "cardio",
+   "steg": 1,
+   "video": "",
+   "felt": [
+    {
+     "navn": "Anstrengelse",
+     "enhet": "av 10",
+     "steg": 1
+    },
+    {
+     "navn": "Puls",
+     "enhet": "slag/min",
+     "steg": 5
+    }
+   ],
+   "blokker": [
+    {
+     "navn": "Rask gange",
+     "min": 5,
+     "v": [
+      3,
+      110
+     ]
+    },
+    {
+     "navn": "Rolig jogg",
+     "min": 10,
+     "v": [
+      4,
+      140
+     ]
+    },
+    {
+     "navn": "Gange",
+     "min": 2,
+     "v": [
+      3,
+      120
+     ]
+    },
+    {
+     "navn": "Rolig jogg",
+     "min": 10,
+     "v": [
+      4,
+      140
+     ]
+    },
+    {
+     "navn": "Gange",
+     "min": 2,
+     "v": [
+      3,
+      120
+     ]
+    },
+    {
+     "navn": "Rolig jogg",
+     "min": 10,
+     "v": [
+      4,
+      140
+     ]
+    },
+    {
+     "navn": "Gange ned",
+     "min": 6,
+     "v": [
+      2,
+      110
+     ]
+    }
+   ]
+  }
+ },
+ "standarduke": [
+  {
+   "id": "s1",
+   "dag": 0,
+   "okt": "a"
+  },
+  {
+   "id": "s2",
+   "dag": 2,
+   "okt": "b"
+  },
+  {
+   "id": "s3",
+   "dag": 5,
+   "okt": "i"
+  }
+ ],
+ "uker": {}
+}
